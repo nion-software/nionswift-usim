@@ -162,6 +162,40 @@ class TestCamera(CameraControl_test.TestCameraControlClass):
                     else:
                         self.assertLess(sequence_time, 3.0)
 
+    def test_camera_clocked_frames_are_at_their_scan_pixels(self) -> None:
+        with self._test_context() as test_context:
+            scan_hardware_source = test_context.scan_hardware_source
+            camera_hardware_source = test_context.camera_hardware_source
+            camera = typing.cast(CameraDevice.Camera, camera_hardware_source.camera)
+            simulator = typing.cast(RonchigramCameraSimulator.RonchigramCameraSimulator, camera.simulator)
+            simulator.noise.enabled = False
+            scan_frame_parameters = scan_hardware_source.get_current_frame_parameters()
+            scan_frame_parameters.pixel_size = Geometry.IntSize(height=2, width=3)
+            scan_frame_parameters.center_nm = Geometry.FloatPoint()
+            scan_frame_parameters.rotation_rad = 0.0
+            scan_frame_parameters.subscan_pixel_size = None
+            scan_frame_parameters.subscan_fractional_size = None
+            scan_frame_parameters.subscan_fractional_center = None
+            # the exposure is long enough that the scan ends its frame and parks the probe before the camera takes its
+            # last frame.
+            camera_frame_parameters = camera_hardware_source.get_current_frame_parameters()
+            camera_frame_parameters.exposure_ms = 100
+            camera_frame_parameters.binning = 8
+            camera_frame_parameters.processing = None
+            result = scan_hardware_source.grab_synchronized(scan_frame_parameters=scan_frame_parameters, camera=camera_hardware_source, camera_frame_parameters=camera_frame_parameters)
+            assert result
+            camera_data = result[1][0].data
+            # the frame at each pixel is the frame which the simulator gives at the probe position of the pixel.
+            scan_context = test_context.instrument.last_scan_context
+            assert scan_context
+            readout_area = Geometry.IntRect.from_tlbr(*camera.readout_area)
+            binning_shape = Geometry.IntSize(height=8, width=8)
+            for row in range(2):
+                for column in range(3):
+                    probe_position = Geometry.FloatPoint(y=row / 2, x=column / 3)
+                    expected_frame = simulator.get_frame_data(readout_area, binning_shape, 0.1, scan_context, probe_position).data
+                    numpy.testing.assert_allclose(camera_data[row, column], expected_frame, rtol=1e-5, err_msg=f"the frame at row {row} and column {column} was taken at another pixel")
+
 
 if __name__ == '__main__':
     unittest.main()
