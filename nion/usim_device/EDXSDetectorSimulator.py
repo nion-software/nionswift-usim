@@ -158,12 +158,12 @@ class EDXSDetectorSimulator(CameraSimulator.CameraSimulator):
             Calibration.Calibration(offset=first_channel * self.__energy_per_channel_eV, scale=channels_per_bin * self.__energy_per_channel_eV, units="eV"),
         ]
 
-    def get_frame_data(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, parked_probe_position: Geometry.FloatPoint | None) -> DataAndMetadata.DataAndMetadata:
+    def get_frame_data(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, probe_position: Geometry.FloatPoint | None) -> DataAndMetadata.DataAndMetadata:
         """Return a frame recorded during the exposure, as counts per channel.
 
         The camera calls this from one thread at a time; see CameraSimulator.get_frame_data.
         """
-        frame_settings = self._get_frame_settings(readout_area, binning_shape, exposure_s, scan_context, parked_probe_position)
+        frame_settings = self._get_frame_settings(readout_area, binning_shape, exposure_s, scan_context, probe_position)
         if frame_settings != self._last_frame_settings:
             self._needs_recalculation = True
             self._last_frame_settings = frame_settings

@@ -67,7 +67,7 @@ class EELSCameraSimulator(CameraSimulator.CameraSimulator):
         self.__data_scale = 1.0
         self.noise = Noise.PoissonNoise()
 
-    def get_frame_data(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, parked_probe_position: typing.Optional[Geometry.FloatPoint]) -> DataAndMetadata.DataAndMetadata:
+    def get_frame_data(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, probe_position: typing.Optional[Geometry.FloatPoint]) -> DataAndMetadata.DataAndMetadata:
         """Return a spectrum recorded during the exposure, binned.
 
         Features at the probe position will add plasmons and edges in addition to a ZLP.
@@ -108,7 +108,7 @@ class EELSCameraSimulator(CameraSimulator.CameraSimulator):
         The camera calls this from one thread at a time; see CameraSimulator.get_frame_data.
         """
 
-        frame_settings = self._get_frame_settings(readout_area, binning_shape, exposure_s, scan_context, parked_probe_position)
+        frame_settings = self._get_frame_settings(readout_area, binning_shape, exposure_s, scan_context, probe_position)
         if frame_settings != self._last_frame_settings:
             self._needs_recalculation = True
             self._last_frame_settings = frame_settings

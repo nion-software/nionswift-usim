@@ -104,14 +104,8 @@ class CameraSimulator:
             data = data[:, :bin_count * binning_shape.width].reshape(data.shape[0], bin_count, binning_shape.width).sum(axis=-1)
         return data
 
-    def _get_frame_settings(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, parked_probe_position: typing.Optional[Geometry.FloatPoint] = None) -> FrameSettings:
-        scan_hardware_source = self.instrument.scan_controller
-        scan_device = scan_hardware_source.scan_device if scan_hardware_source else None
-        probe_position: typing.Optional[Geometry.FloatPoint] = Geometry.FloatPoint(0.5, 0.5)
-        if scan_device:
-            if self.instrument.probe_state == "scanning" and hasattr(scan_device, "current_probe_position"):
-                probe_position = scan_device.current_probe_position
-            elif self.instrument.probe_state == "parked" and parked_probe_position is not None:
-                probe_position = parked_probe_position
+    def _get_frame_settings(self, readout_area: Geometry.IntRect, binning_shape: Geometry.IntSize, exposure_s: float, scan_context: stem_controller.ScanContext, probe_position: typing.Optional[Geometry.FloatPoint] = None) -> FrameSettings:
+        # a frame without a probe position is at the center of the scan context.
+        frame_probe_position = probe_position if probe_position is not None else Geometry.FloatPoint(0.5, 0.5)
         scan_data_generator = typing.cast(InstrumentDevice_.ScanDataGenerator, self.instrument.scan_data_generator)
-        return FrameSettings(readout_area, binning_shape, exposure_s, copy.deepcopy(scan_context), probe_position, scan_data_generator.sample.title)
+        return FrameSettings(readout_area, binning_shape, exposure_s, copy.deepcopy(scan_context), frame_probe_position, scan_data_generator.sample.title)
