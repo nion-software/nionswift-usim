@@ -20,7 +20,8 @@ _ = gettext.gettext
 
 
 class AcquisitionContextConfiguration:
-    def __init__(self, *, sample_index: int = 0, set_configuration_location: bool = True) -> None:
+    def __init__(self, *, sample_index: int = 0, set_configuration_location: bool = True,
+                 instrument_configuration: InstrumentDevice.InstrumentConfiguration = InstrumentDevice.InstrumentConfiguration()) -> None:
         # when starting as a plug-in package, configuration_location is unused.
         # to avoid creating directories, we set it to an empty string.
         if set_configuration_location:
@@ -33,7 +34,7 @@ class AcquisitionContextConfiguration:
             self.configuration_location = str()
 
         self.instrument_id = "usim_stem_controller"
-        value_manager = InstrumentDevice.ValueManager()
+        value_manager = InstrumentDevice.ValueManager(instrument_configuration=instrument_configuration)
         axis_manager = InstrumentDevice.AxisManager()
         scan_data_generator = InstrumentDevice.ScanDataGenerator(sample_index=sample_index)
         instrument = InstrumentDevice.Instrument(self.instrument_id, value_manager, axis_manager, scan_data_generator)
