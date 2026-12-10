@@ -1,11 +1,17 @@
 from nion.device_kit import CameraDevice
+from nion.swift.model import Feature
 from nion.usim_device import DeviceConfiguration
+from nion.usim_device import InstrumentDevice
 from nion.utils import Registry
 from nionswift_plugin.usim import InstrumentPanel
 
 
 def run() -> None:
-    acquisition_context_configuration = DeviceConfiguration.AcquisitionContextConfiguration(set_configuration_location=False)
+    # the feature flags choose the simulated hardware.
+    feature_manager = Feature.FeatureManager()
+    instrument_configuration = InstrumentDevice.InstrumentConfiguration(has_monochromator=feature_manager.is_feature_enabled("feature.monochromator"),
+                                                                        has_eels=feature_manager.is_feature_enabled("feature.eels"))
+    acquisition_context_configuration = DeviceConfiguration.AcquisitionContextConfiguration(set_configuration_location=False, instrument_configuration=instrument_configuration)
     Registry.register_component(acquisition_context_configuration.instrument, {"instrument_controller", "stem_controller"})
     component_types = {"camera_module"}  # the set of component types that this component represents
     setattr(acquisition_context_configuration.ronchigram_camera_device, "camera_panel_type", "ronchigram")

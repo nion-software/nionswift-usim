@@ -7,6 +7,7 @@ Useful references:
 from __future__ import annotations
 
 # standard libraries
+import dataclasses
 import math
 import re
 import time
@@ -405,9 +406,21 @@ class DriftController:
                                    x=max_drift_x_m * math.sin((time.perf_counter() - self.__start_time + phase_x_rad) * 2 * math.pi / period_x_s))
 
 
+@dataclasses.dataclass(frozen=True)
+class InstrumentConfiguration:
+    """The hardware which the simulated instrument reports to its clients, such as the tuning software.
+
+    has_monochromator: whether the instrument reports a monochromator, with the S_MC_InsideColumn control.
+    has_eels: whether the instrument reports an EELS spectrometer, with the S_EELS control.
+    """
+    has_monochromator: bool = True
+    has_eels: bool = False
+
+
 class ValueManager(Observable.Observable, InstrumentDevice.ValueManagerLike):
-    def __init__(self) -> None:
+    def __init__(self, *, instrument_configuration: InstrumentConfiguration = InstrumentConfiguration()) -> None:
         super().__init__()
+        self.__instrument_configuration = instrument_configuration
         self.__stage_position_m = Geometry.FloatPoint()
         self.__drift_controller = DriftController()
         self.__slit_in = False
@@ -502,9 +515,9 @@ class ValueManager(Observable.Observable, InstrumentDevice.ValueManagerLike):
             c3_range, c_aperture, aperture_round, s_voa, s_moa, c_aperture_offset, slit_tilt, slit_C10,
             slit_C12, slit_C21, slit_C23, slit_C30, slit_C32, slit_C34, convergence_angle, axis_converter,
             rsq_seconds, rsq_thirds, voltage, order_1_patch, order_2_patch, order_3_patch, ht_kv]
-        if Feature.FeatureManager().is_feature_enabled("feature.monochromator"):
+        if self.__instrument_configuration.has_monochromator:
             built_in_controls.append(mc_exists)
-        if Feature.FeatureManager().is_feature_enabled("feature.eels"):
+        if self.__instrument_configuration.has_eels:
             built_in_controls.append(eels_exists)
         return built_in_controls
 
