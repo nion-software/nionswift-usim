@@ -1,3 +1,4 @@
+import dataclasses
 import gettext
 import json
 import logging
@@ -8,6 +9,7 @@ from nion.device_kit import CameraDevice
 from nion.instrumentation import camera_base
 from nion.instrumentation import scan_base
 from nion.instrumentation import stem_controller
+from nion.swift.model import Utility
 from nion.usim_device import EDXSDetectorSimulator
 from nion.usim_device import EELSCameraSimulator
 from nion.usim_device import InstrumentDevice
@@ -51,6 +53,27 @@ def read_instrument_configuration(file_path: pathlib.Path) -> InstrumentDevice.I
         # messages logged before it opens.
         logging.warning(f"uSim configuration {file_path} is not used, since {e}.")
         return default_configuration
+
+
+def write_instrument_configuration(file_path: pathlib.Path, instrument_configuration: InstrumentDevice.InstrumentConfiguration) -> None:
+    """Write an instrument configuration to a JSON file, which read_instrument_configuration reads.
+
+    The fields replace their keys in the JSON object which the file already holds, and the file keeps its other keys, so
+    that the keys of a later version survive. The earlier file stays in place until the new one is complete. Raises
+    OSError when the file can't be written.
+    """
+    configuration_dict = dict[str, object]()
+    try:
+        with open(file_path, encoding="utf-8-sig") as file:
+            existing_configuration = json.load(file)
+        if isinstance(existing_configuration, dict):
+            configuration_dict.update(existing_configuration)
+    except (OSError, ValueError):
+        # a missing or bad file has no keys to keep, so the new file holds only the fields.
+        pass
+    configuration_dict.update(dataclasses.asdict(instrument_configuration))
+    with Utility.AtomicFileWriter(file_path) as file:
+        json.dump(configuration_dict, file, indent=4)
 
 
 class AcquisitionContextConfiguration:
