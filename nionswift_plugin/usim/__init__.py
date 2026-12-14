@@ -2,9 +2,11 @@ import pathlib
 
 from nion.device_kit import CameraDevice
 from nion.swift import Facade
+from nion.ui import PreferencesDialog
 from nion.usim_device import DeviceConfiguration
 from nion.utils import Registry
 from nionswift_plugin.usim import InstrumentPanel
+from nionswift_plugin.usim import PreferencePane
 
 
 def run() -> None:
@@ -21,9 +23,16 @@ def run() -> None:
     Registry.register_component(CameraDevice.CameraModule("usim_stem_controller", acquisition_context_configuration._edxs_camera_device, acquisition_context_configuration._edxs_camera_settings), component_types)
     Registry.register_component(acquisition_context_configuration.scan_module, {"scan_module"})
     InstrumentPanel.run(acquisition_context_configuration._instrument)
+    # register the Simulator Config pane in Preferences.
+    PreferencesDialog.PreferencesManager().register_preference_pane(PreferencePane.InstrumentConfigurationPreferencePane(instrument_configuration_file_path, instrument_configuration))
 
 
 def stop() -> None:
+    # unregister the Preferences pane which run registered.
+    preferences_manager = PreferencesDialog.PreferencesManager()
+    for preference_pane_delegate in list(preferences_manager.preference_pane_delegates):
+        if isinstance(preference_pane_delegate, PreferencePane.InstrumentConfigurationPreferencePane):
+            preferences_manager.unregister_preference_pane(preference_pane_delegate)
     for component in Registry.get_components_by_type("camera_module"):
         Registry.unregister_component(component, {"camera_module"})
     Registry.unregister_component(Registry.get_component("scan_module"), {"scan_module"})
