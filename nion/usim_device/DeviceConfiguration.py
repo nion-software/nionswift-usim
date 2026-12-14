@@ -1,4 +1,5 @@
 import gettext
+import json
 import logging
 import pathlib
 import shutil
@@ -17,6 +18,39 @@ from nion.utils import Registry
 
 
 _ = gettext.gettext
+
+
+def read_instrument_configuration(file_path: pathlib.Path) -> InstrumentDevice.InstrumentConfiguration:
+    """Read an instrument configuration from a JSON file, and return it.
+
+    The file holds a JSON object whose keys are the field names of the configuration. A field which the file doesn't
+    give takes its default, and a key which isn't a field is ignored. A missing file gives the default configuration,
+    and so does a file which can't be used, with a warning in the log.
+    """
+    default_configuration = InstrumentDevice.InstrumentConfiguration()
+    try:
+        # utf-8-sig also reads a file which an editor saved with a byte order mark.
+        with open(file_path, encoding="utf-8-sig") as file:
+            configuration_dict = json.load(file)
+        if not isinstance(configuration_dict, dict):
+            raise ValueError("the file doesn't hold a JSON object")
+
+        # check each value, since a value such as the string "false" would otherwise act as true.
+        def read_bool(key: str, default_value: bool) -> bool:
+            value = configuration_dict.get(key, default_value)
+            if not isinstance(value, bool):
+                raise ValueError(f"{key} must be true or false")
+            return value
+
+        return InstrumentDevice.InstrumentConfiguration(has_monochromator=read_bool("has_monochromator", default_configuration.has_monochromator),
+                                                        has_eels=read_bool("has_eels", default_configuration.has_eels))
+    except FileNotFoundError:
+        return default_configuration
+    except (OSError, ValueError) as e:
+        # a bad file shouldn't keep the simulator from loading. the warning reaches the Output panel, which also shows
+        # messages logged before it opens.
+        logging.warning(f"uSim configuration {file_path} is not used, since {e}.")
+        return default_configuration
 
 
 class AcquisitionContextConfiguration:

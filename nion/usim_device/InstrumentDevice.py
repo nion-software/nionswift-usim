@@ -21,7 +21,6 @@ from nion.device_kit import CameraDevice
 from nion.device_kit import InstrumentDevice
 from nion.device_kit import ScanDevice
 from nion.instrumentation import stem_controller
-from nion.swift.model import Feature
 from nion.swift.model import Utility
 from nion.usim_device import SampleSimulator
 from nion.utils import Geometry
@@ -35,18 +34,6 @@ _NDArray = numpy.typing.NDArray[typing.Any]
 WeightedInput = typing.Tuple["Variable", typing.Union[float, "Variable"]]
 
 JSONType = dict[str, typing.Any] | list[typing.Any] | str | int | float | bool | None
-
-# If we reload the module or if it gets imported twice for some other reason registering the feature twice would cause an assertion error, so we catch and ignore that.
-try:
-    Feature.FeatureManager().add_feature(Feature.Feature("feature.monochromator", "Monochromator in usim", True))
-except AssertionError:
-    pass
-
-try:
-    Feature.FeatureManager().add_feature(Feature.Feature("feature.eels", "EELS in usim", False))
-except AssertionError:
-    pass
-
 
 class ControlProvider(typing.Protocol):
     def get_control(self, control_name: str) -> typing.Union[Variable, Control2D, None]:
